@@ -4,8 +4,9 @@ export async function GET(request: Request) {
   try {
     const cookieHeader = request.headers.get("cookie") || "";
 
-    const accessToken = cookieHeader
-      .match(/(?:^|;\s*)gbp_access_token=([^;]+)/)?.[1];
+    const accessToken = cookieHeader.match(
+      /(?:^|;\s*)gbp_access_token=([^;]+)/,
+    )?.[1];
 
     if (!accessToken) {
       return NextResponse.json(
@@ -13,7 +14,7 @@ export async function GET(request: Request) {
           success: false,
           error: "Google Business Profile is not connected.",
         },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
           success: false,
           error: "Google Business Profile account ID is required.",
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -68,11 +69,12 @@ export async function GET(request: Request) {
         {
           success: false,
           error:
-            data?.error?.message ||
-            "Failed to fetch Google Business Profile locations.",
+            typeof data?.error?.message === "string"
+              ? data.error.message
+              : "Failed to fetch Google Business Profile locations.",
           googleStatus: response.status,
         },
-        { status: response.status }
+        { status: response.status },
       );
     }
 
@@ -82,17 +84,18 @@ export async function GET(request: Request) {
       locations: data.locations || [],
       nextPageToken: data.nextPageToken || null,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("GBP locations error:", error);
 
     return NextResponse.json(
       {
         success: false,
         error:
-          error?.message ||
-          "Failed to fetch Google Business Profile locations.",
+          error instanceof Error
+            ? error.message
+            : "Failed to fetch Google Business Profile locations.",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

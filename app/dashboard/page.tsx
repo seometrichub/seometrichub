@@ -134,9 +134,6 @@ export default async function DashboardPage() {
     ? new Date(subscription.subscription_end).getTime()
     : null;
 
-  const isFreeSubscription =
-    subscribedPlan?.code === "free";
-
   const isValidPaidSubscription =
     Boolean(
       subscription &&

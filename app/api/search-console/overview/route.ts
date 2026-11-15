@@ -26,7 +26,7 @@ function getMatchingProperty(
   properties: Array<{
     siteUrl?: string | null;
     permissionLevel?: string | null;
-  }>
+  }>,
 ) {
   const requested = normalizeUrl(requestedSiteUrl);
 
@@ -34,9 +34,7 @@ function getMatchingProperty(
   const exactMatch = properties.find((property) => {
     if (!property.siteUrl) return false;
 
-    return (
-      normalizeUrl(property.siteUrl).origin === requested.origin
-    );
+    return normalizeUrl(property.siteUrl).origin === requested.origin;
   });
 
   if (exactMatch) {
@@ -53,14 +51,10 @@ function getMatchingProperty(
       return false;
     }
 
-    const domain = propertyUrl
-      .replace("sc-domain:", "")
-      .trim()
-      .toLowerCase();
+    const domain = propertyUrl.replace("sc-domain:", "").trim().toLowerCase();
 
     return (
-      requested.hostname === domain ||
-      requested.hostname.endsWith(`.${domain}`)
+      requested.hostname === domain || requested.hostname.endsWith(`.${domain}`)
     );
   });
 
@@ -79,17 +73,15 @@ export async function GET(request: Request) {
           success: false,
           error: "Google OAuth credentials are not configured.",
         },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
     const cookieStore = await cookies();
 
-    const accessToken =
-      cookieStore.get("gsc_access_token")?.value;
+    const accessToken = cookieStore.get("gsc_access_token")?.value;
 
-    const refreshToken =
-      cookieStore.get("gsc_refresh_token")?.value;
+    const refreshToken = cookieStore.get("gsc_refresh_token")?.value;
 
     if (!accessToken && !refreshToken) {
       return NextResponse.json(
@@ -98,7 +90,7 @@ export async function GET(request: Request) {
           connected: false,
           error: "Google Search Console is not connected.",
         },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -113,7 +105,7 @@ export async function GET(request: Request) {
           connected: true,
           error: "Website URL is required.",
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -126,8 +118,7 @@ export async function GET(request: Request) {
         throw new Error("Invalid protocol");
       }
 
-      normalizedRequestedSiteUrl =
-        parsedUrl.origin + "/";
+      normalizedRequestedSiteUrl = parsedUrl.origin + "/";
     } catch {
       return NextResponse.json(
         {
@@ -135,14 +126,14 @@ export async function GET(request: Request) {
           connected: true,
           error: "Invalid website URL.",
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     const oauth2Client = new google.auth.OAuth2(
       clientId,
       clientSecret,
-      redirectUri
+      redirectUri,
     );
 
     oauth2Client.setCredentials({
@@ -159,11 +150,9 @@ export async function GET(request: Request) {
      * Get all Search Console properties available
      * to the currently connected Google account.
      */
-    const sitesResponse =
-      await searchConsole.sites.list();
+    const sitesResponse = await searchConsole.sites.list();
 
-    const properties =
-      sitesResponse.data.siteEntry || [];
+    const properties = sitesResponse.data.siteEntry || [];
 
     /*
      * IMPORTANT:
@@ -174,7 +163,7 @@ export async function GET(request: Request) {
      */
     const matchingProperty = getMatchingProperty(
       normalizedRequestedSiteUrl,
-      properties
+      properties,
     );
 
     if (!matchingProperty?.siteUrl) {
@@ -186,10 +175,9 @@ export async function GET(request: Request) {
           requestedSiteUrl: normalizedRequestedSiteUrl,
           error:
             "Your Google account does not have access to this Search Console property.",
-          message:
-            `No Search Console property was found for ${normalizedRequestedSiteUrl}`,
+          message: `No Search Console property was found for ${normalizedRequestedSiteUrl}`,
         },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -207,40 +195,32 @@ export async function GET(request: Request) {
     const startDateString = formatDate(startDate);
     const endDateString = formatDate(endDate);
 
-    const summaryResponse =
-      await searchConsole.searchanalytics.query({
-        siteUrl,
-        requestBody: {
-          startDate: startDateString,
-          endDate: endDateString,
-        },
-      });
+    const summaryResponse = await searchConsole.searchanalytics.query({
+      siteUrl,
+      requestBody: {
+        startDate: startDateString,
+        endDate: endDateString,
+      },
+    });
 
-    const summaryRow =
-      summaryResponse.data.rows?.[0];
+    const summaryRow = summaryResponse.data.rows?.[0];
 
     const totalClicks = summaryRow?.clicks ?? 0;
-    const totalImpressions =
-      summaryRow?.impressions ?? 0;
+    const totalImpressions = summaryRow?.impressions ?? 0;
 
-    const averageCtr = Number(
-      ((summaryRow?.ctr ?? 0) * 100).toFixed(2)
-    );
+    const averageCtr = Number(((summaryRow?.ctr ?? 0) * 100).toFixed(2));
 
-    const averagePosition = Number(
-      (summaryRow?.position ?? 0).toFixed(2)
-    );
+    const averagePosition = Number((summaryRow?.position ?? 0).toFixed(2));
 
-    const queriesResponse =
-      await searchConsole.searchanalytics.query({
-        siteUrl,
-        requestBody: {
-          startDate: startDateString,
-          endDate: endDateString,
-          dimensions: ["query"],
-          rowLimit: 10,
-        },
-      });
+    const queriesResponse = await searchConsole.searchanalytics.query({
+      siteUrl,
+      requestBody: {
+        startDate: startDateString,
+        endDate: endDateString,
+        dimensions: ["query"],
+        rowLimit: 10,
+      },
+    });
 
     const rows = queriesResponse.data.rows || [];
 
@@ -253,8 +233,7 @@ export async function GET(request: Request) {
 
       siteUrl,
 
-      propertyPermission:
-        matchingProperty.permissionLevel || "",
+      propertyPermission: matchingProperty.permissionLevel || "",
 
       period: {
         startDate: startDateString,
@@ -272,33 +251,42 @@ export async function GET(request: Request) {
       queries: rows.map((row) => ({
         query: row.keys?.[0] ?? "",
         clicks: Math.round(row.clicks ?? 0),
-        impressions: Math.round(
-          row.impressions ?? 0
-        ),
-        ctr: Number(
-          ((row.ctr ?? 0) * 100).toFixed(2)
-        ),
-        position: Number(
-          (row.position ?? 0).toFixed(2)
-        ),
+        impressions: Math.round(row.impressions ?? 0),
+        ctr: Number(((row.ctr ?? 0) * 100).toFixed(2)),
+        position: Number((row.position ?? 0).toFixed(2)),
       })),
     });
-  } catch (error: any) {
-    console.error(
-      "Search Console API error:",
-      error
-    );
+  } catch (error: unknown) {
+    console.error("Search Console API error:", error);
+
+    const errorRecord =
+      typeof error === "object" && error !== null
+        ? (error as Record<string, unknown>)
+        : {};
+
+    const response =
+      typeof errorRecord.response === "object" && errorRecord.response !== null
+        ? (errorRecord.response as Record<string, unknown>)
+        : {};
+
+    const responseData =
+      typeof response.data === "object" && response.data !== null
+        ? (response.data as Record<string, unknown>)
+        : {};
+
+    const responseError =
+      typeof responseData.error === "object" && responseData.error !== null
+        ? (responseData.error as Record<string, unknown>)
+        : {};
 
     const googleMessage =
-      error?.response?.data?.error?.message ||
-      error?.message ||
+      (typeof responseError.message === "string"
+        ? responseError.message
+        : undefined) ||
+      (error instanceof Error ? error.message : undefined) ||
       "Unknown error";
 
-    if (
-      googleMessage
-        .toLowerCase()
-        .includes("permission")
-    ) {
+    if (googleMessage.toLowerCase().includes("permission")) {
       return NextResponse.json(
         {
           success: false,
@@ -308,7 +296,7 @@ export async function GET(request: Request) {
             "Your Google account does not have access to this Search Console property.",
           details: googleMessage,
         },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -316,11 +304,10 @@ export async function GET(request: Request) {
       {
         success: false,
         connected: true,
-        error:
-          "Failed to fetch Google Search Console data.",
+        error: "Failed to fetch Google Search Console data.",
         details: googleMessage,
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

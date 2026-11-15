@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/sections/Footer";
@@ -9,24 +9,26 @@ import { createClient } from "@/lib/supabase/client";
 export default function LoginPage() {
   const router = useRouter();
 
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [confirmed, setConfirmed] = useState(false);
-
+  const confirmed = useSyncExternalStore(
+    (callback) => {
+      window.addEventListener("popstate", callback);
+      return () => window.removeEventListener("popstate", callback);
+    },
+    () =>
+      new URLSearchParams(window.location.search).get("confirmed") === "true",
+    () => false,
+  );
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const isConfirmed = params.get("confirmed") === "true";
-
-    setConfirmed(isConfirmed);
-
-    if (isConfirmed && params.has("code")) {
+    if (params.get("confirmed") === "true" && params.has("code")) {
       window.history.replaceState(
         {},
         "",
-        `${window.location.pathname}?confirmed=true`
+        `${window.location.pathname}?confirmed=true`,
       );
     }
   }, []);
@@ -64,7 +66,7 @@ export default function LoginPage() {
       return;
     }
 
-   router.push("/dashboard");
+    router.push("/dashboard");
     router.refresh();
   }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 
 const PLAN_NAMES: Record<string, string> = {
   pro_monthly: "Pro Monthly",
@@ -38,12 +39,12 @@ export default function PaymentStatus() {
             </p>
           </div>
 
-          <a
+          <Link
             href="/dashboard"
             className="inline-flex shrink-0 items-center justify-center rounded-xl bg-green-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-green-800"
           >
             Go to Dashboard
-          </a>
+          </Link>
         </div>
       </section>
     );
@@ -64,12 +65,12 @@ export default function PaymentStatus() {
             </p>
           </div>
 
-          <a
+          <Link
             href="/dashboard"
             className="inline-flex shrink-0 items-center justify-center rounded-xl bg-amber-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-amber-700"
           >
             Check Dashboard
-          </a>
+          </Link>
         </div>
       </section>
     );
@@ -95,12 +96,12 @@ export default function PaymentStatus() {
             </p>
           </div>
 
-          <a
+          <Link
             href="/dashboard"
             className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#0F172A] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#1E293B]"
           >
             View Dashboard
-          </a>
+          </Link>
         </div>
       </section>
     );
@@ -120,12 +121,12 @@ export default function PaymentStatus() {
           </p>
         </div>
 
-        <a
+        <Link
           href="/#pricing"
           className="inline-flex shrink-0 items-center justify-center rounded-xl bg-red-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-red-800"
         >
           View Plans
-        </a>
+        </Link>
       </div>
     </section>
   );

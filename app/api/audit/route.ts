@@ -854,7 +854,7 @@ function getRecommendedAlt(src: string, baseUrl: string): string {
     const isLogo =
       /\b(cropped?|logo|brand|site[-_ ]?logo|header[-_ ]?logo)\b/i.test(rawName);
 
-    let cleaned = rawName
+    const cleaned = rawName
       .replace(/\b(cropped?|image|img|photo|picture|pic|logo|brand)\b/gi, " ")
       .replace(/[-_]+/g, " ")
       .replace(/\d{2,}/g, " ")
@@ -1410,7 +1410,7 @@ function buildRecommendedMetaDescription(context: ContentContext): string {
 function cleanBrandName(value: string): string {
   if (!value) return "";
 
-  let brand = value
+  const brand = value
     .replace(/^https?:\/\//i, "")
     .replace(/^www\./i, "")
     .replace(/\.(com|in|org|net|co|edu|gov)$/i, "")

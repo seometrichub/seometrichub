@@ -71,7 +71,8 @@ export default function BusinessAuditPage() {
   const [accounts, setAccounts] = useState<GoogleAccount[]>([]);
   const [locations, setLocations] = useState<GoogleLocation[]>([]);
   const [selectedAccount, setSelectedAccount] = useState("");
-  const [selectedLocation, setSelectedLocation] = useState<GoogleLocation | null>(null);
+  const [selectedLocation, setSelectedLocation] =
+    useState<GoogleLocation | null>(null);
 
   const [loadingAccounts, setLoadingAccounts] = useState(false);
   const [loadingLocations, setLoadingLocations] = useState(false);
@@ -107,7 +108,7 @@ export default function BusinessAuditPage() {
   }, []);
 
   const handleAccountChange = async (
-    event: React.ChangeEvent<HTMLSelectElement>
+    event: React.ChangeEvent<HTMLSelectElement>,
   ) => {
     const accountName = event.target.value;
 
@@ -131,16 +132,15 @@ export default function BusinessAuditPage() {
     try {
       const response = await fetch(
         `/api/business-profile/locations?accountId=${encodeURIComponent(
-          accountId
-        )}`
+          accountId,
+        )}`,
       );
 
       const data = await response.json();
 
       if (!response.ok || !data.success) {
         setError(
-          data?.error ||
-            "Failed to load Google Business Profile locations."
+          data?.error || "Failed to load Google Business Profile locations.",
         );
         return;
       }
@@ -161,16 +161,18 @@ export default function BusinessAuditPage() {
       returnUrl,
     });
 
+    // Full-page navigation is required to start the Google OAuth redirect.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = `/api/auth/google/business?${params.toString()}`;
   };
 
   const handleLocationChange = (
-    event: React.ChangeEvent<HTMLSelectElement>
+    event: React.ChangeEvent<HTMLSelectElement>,
   ) => {
     const locationName = event.target.value;
 
     const selectedLocation = locations.find(
-      (item) => item.name === locationName
+      (item) => item.name === locationName,
     );
 
     if (!selectedLocation) {
@@ -212,9 +214,7 @@ export default function BusinessAuditPage() {
 
   const profileCompleteness =
     completenessChecks.length > 0
-      ? Math.round(
-          (completedChecks / completenessChecks.length) * 100
-        )
+      ? Math.round((completedChecks / completenessChecks.length) * 100)
       : null;
 
   return (
@@ -307,15 +307,10 @@ export default function BusinessAuditPage() {
                     onChange={handleLocationChange}
                     className="w-full rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 text-sm text-[#0F172A] outline-none"
                   >
-                    <option value="">
-                      Select Business Location
-                    </option>
+                    <option value="">Select Business Location</option>
 
                     {locations.map((locationItem) => (
-                      <option
-                        key={locationItem.name}
-                        value={locationItem.name}
-                      >
+                      <option key={locationItem.name} value={locationItem.name}>
                         {locationItem.title || locationItem.name}
                       </option>
                     ))}
@@ -400,39 +395,34 @@ export default function BusinessAuditPage() {
           {[
             {
               title: "Profile Completeness",
-              value: profileCompleteness !== null ? `${profileCompleteness}%` : null,
-                description:
-                "Check important business profile information.",
+              value:
+                profileCompleteness !== null ? `${profileCompleteness}%` : null,
+              description: "Check important business profile information.",
             },
             {
               title: "Reviews",
-              description:
-                "Analyze ratings and review opportunities.",
+              description: "Analyze ratings and review opportunities.",
             },
             {
               title: "Local SEO",
-              description:
-                "Identify local search optimization opportunities.",
+              description: "Identify local search optimization opportunities.",
             },
             {
               title: "Performance",
-              description:
-                "Review available Google Business performance data.",
+              description: "Review available Google Business performance data.",
             },
           ].map((item) => (
             <div
               key={item.title}
               className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-sm"
             >
-              <h3 className="font-semibold text-[#0F172A]">
-                {item.title}
-              </h3>
+              <h3 className="font-semibold text-[#0F172A]">{item.title}</h3>
 
-                {"value" in item && item.value && (
-                  <p className="mt-3 text-3xl font-bold text-[#2563EB]">
-                    {item.value}
-                  </p>
-                )}
+              {"value" in item && item.value && (
+                <p className="mt-3 text-3xl font-bold text-[#2563EB]">
+                  {item.value}
+                </p>
+              )}
 
               <p className="mt-2 text-sm leading-6 text-[#64748B]">
                 {item.description}

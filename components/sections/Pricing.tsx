@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
 
 type Plan = {
   code: string;
@@ -144,6 +145,7 @@ const plans: Plan[] = [
 ];
 
 export default function Pricing() {
+  const router = useRouter();
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
   const [firstName, setFirstName] = useState("");
   const [phone, setPhone] = useState("");
@@ -206,7 +208,7 @@ export default function Pricing() {
 
       if (!response.ok || !data.success) {
         if (response.status === 401) {
-          window.location.href = "/login";
+          router.push("/login");
           return;
         }
 

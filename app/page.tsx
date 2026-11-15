@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import PaymentStatus from "@/components/PaymentStatus";
 import Hero from "@/components/sections/Hero";
@@ -83,7 +84,7 @@ export default function Home() {
             </p>
 
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <a
+              <Link
                 href="/audit"
                 className="
                   inline-flex items-center justify-center gap-2
@@ -103,9 +104,9 @@ export default function Home() {
                 <span className="text-lg" aria-hidden="true">
                   -&gt;
                 </span>
-              </a>
+              </Link>
 
-              <a
+              <Link
                 href="#pricing"
                 className="
                   inline-flex items-center justify-center
@@ -121,7 +122,7 @@ export default function Home() {
                 "
               >
                 View Access Options
-              </a>
+              </Link>
             </div>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-slate-400">
@@ -149,7 +150,7 @@ export default function Home() {
         <div className="mx-auto max-w-7xl px-5 py-14 sm:px-6 lg:px-8">
           <div className="grid gap-12 md:grid-cols-4">
             <div className="md:col-span-2">
-              <a
+              <Link
                 href="/"
                 className="inline-flex items-center gap-3"
               >
@@ -165,7 +166,7 @@ export default function Home() {
                     HUB
                   </span>
                 </div>
-              </a>
+              </Link>
 
               <p className="mt-5 max-w-md text-sm leading-7 text-[#64748B]">
                 SEO analysis, research, and AI-powered marketing tools designed
@@ -187,26 +188,26 @@ export default function Home() {
               </h4>
 
               <div className="mt-5 space-y-3 text-sm">
-                <a
+                <Link
                   href="#tools"
                   className="block text-[#64748B] transition hover:translate-x-1 hover:text-[#F97316]"
                 >
                   SEO Tools
-                </a>
+                </Link>
 
-                <a
+                <Link
                   href="#services"
                   className="block text-[#64748B] transition hover:translate-x-1 hover:text-[#F97316]"
                 >
                   Services
-                </a>
+                </Link>
 
-                <a
+                <Link
                   href="#pricing"
                   className="block text-[#64748B] transition hover:translate-x-1 hover:text-[#F97316]"
                 >
                   Access
-                </a>
+                </Link>
               </div>
             </div>
 
@@ -216,19 +217,19 @@ export default function Home() {
               </h4>
 
               <div className="mt-5 space-y-3 text-sm">
-                <a
+                <Link
                   href="#about"
                   className="block text-[#64748B] transition hover:translate-x-1 hover:text-[#F97316]"
                 >
                   About
-                </a>
+                </Link>
 
-                <a
+                <Link
                   href="#contact"
                   className="block text-[#64748B] transition hover:translate-x-1 hover:text-[#F97316]"
                 >
                   Contact
-                </a>
+                </Link>
 
                 <span className="block text-[#64748B]">
                   Privacy
@@ -243,9 +244,9 @@ export default function Home() {
             </p>
 
             <div className="flex items-center gap-5 text-sm">
-              <a href="/terms" className="text-[#94A3B8] transition hover:text-[#0F172A]">Terms</a>
+              <Link href="/terms" className="text-[#94A3B8] transition hover:text-[#0F172A]">Terms</Link>
 
-              <a href="/privacy" className="text-[#94A3B8] transition hover:text-[#0F172A]">Privacy</a>
+              <Link href="/privacy" className="text-[#94A3B8] transition hover:text-[#0F172A]">Privacy</Link>
             </div>
           </div>
         </div>

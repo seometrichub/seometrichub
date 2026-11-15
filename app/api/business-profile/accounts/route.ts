@@ -1,5 +1,12 @@
 import { NextResponse } from "next/server";
 
+type GoogleBusinessProfileAccountsResponse = {
+  accounts?: unknown[];
+  error?: {
+    message?: string;
+  };
+};
+
 export async function GET(request: Request) {
   try {
     const accessToken = request.headers
@@ -14,7 +21,7 @@ export async function GET(request: Request) {
           success: false,
           error: "Google Business Profile is not connected.",
         },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -29,7 +36,7 @@ export async function GET(request: Request) {
           Accept: "application/json",
         },
         cache: "no-store",
-      }
+      },
     );
 
     const rawText = await response.text();
@@ -37,14 +44,32 @@ export async function GET(request: Request) {
     console.log("GBP accounts API status:", response.status);
     console.log(
       "GBP accounts API response:",
-      rawText || "(empty response body)"
+      rawText || "(empty response body)",
     );
 
-    let data: any = {};
+    let data: GoogleBusinessProfileAccountsResponse = {};
 
     if (rawText) {
       try {
-        data = JSON.parse(rawText);
+        const parsed: unknown = JSON.parse(rawText);
+
+        if (typeof parsed === "object" && parsed !== null) {
+          const record = parsed as Record<string, unknown>;
+          const errorValue = record.error;
+
+          data = {
+            accounts: Array.isArray(record.accounts)
+              ? record.accounts
+              : undefined,
+            error:
+              typeof errorValue === "object" &&
+              errorValue !== null &&
+              "message" in errorValue &&
+              typeof errorValue.message === "string"
+                ? { message: errorValue.message }
+                : undefined,
+          };
+        }
       } catch {
         data = {};
       }
@@ -60,7 +85,7 @@ export async function GET(request: Request) {
             rawText ||
             `Google Business Profile API returned HTTP ${response.status}.`,
         },
-        { status: response.status }
+        { status: response.status },
       );
     }
 
@@ -68,20 +93,21 @@ export async function GET(request: Request) {
       success: true,
       accounts: data.accounts || [],
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error(
       "GBP accounts route error:",
-      error?.message || error
+      error instanceof Error ? error.message : error,
     );
 
     return NextResponse.json(
       {
         success: false,
         error:
-          error?.message ||
-          "Failed to fetch Google Business Profile accounts.",
+          error instanceof Error
+            ? error.message
+            : "Failed to fetch Google Business Profile accounts.",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

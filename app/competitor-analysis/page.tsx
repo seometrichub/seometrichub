@@ -721,7 +721,7 @@ const [priorityFilter, setPriorityFilter] = useState<
 
     <p className="border-t border-slate-100 px-6 py-4 text-xs leading-5 text-slate-500">
       Source: DataForSEO. Each domain contributes up to
-      20 retrieved keywords. "Not in sample" does not
+      20 retrieved keywords. &quot;Not in sample&quot; does not
       necessarily mean your website does not rank for
       that keyword.
     </p>

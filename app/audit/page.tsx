@@ -140,7 +140,7 @@ const checks = [
 function AuditPageContent() {
   const searchParams = useSearchParams();
 
-  const [url, setUrl] = useState("");
+  const [url, setUrl] = useState(() => searchParams.get("url") ?? "");
   const [error, setError] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
   const [audit, setAudit] = useState<AuditResult | null>(null);
@@ -151,23 +151,9 @@ const [searchConsole, setSearchConsole] =
 const [searchConsoleLoading, setSearchConsoleLoading] =
   useState(false);
 
-const [searchConsoleError, setSearchConsoleError] =
-  useState("");
+const [searchConsoleError, setSearchConsoleError] = useState(() => searchParams.get("gsc") === "access_denied" ? "The connected Google account does not have access to this website's Search Console property. Please sign in with a Google account that has access to this property." : "");
 
-useEffect(() => {
-  const queryUrl = searchParams.get("url");
-  const gscStatus = searchParams.get("gsc");
 
-  if (queryUrl) {
-    setUrl(queryUrl);
-  }
-
-  if (gscStatus === "access_denied") {
-    setSearchConsoleError(
-      "The connected Google account does not have access to this website's Search Console property. Please sign in with a Google account that has access to this property."
-    );
-  }
-}, [searchParams]);
 useEffect(() => {
   if (!audit) return;
 

@@ -14,13 +14,6 @@ type KeywordResult = {
   isLongTail: boolean;
 };
 
-type SuggestionResponse = {
-  query?: string;
-  suggestions?: Array<{
-    phrase?: string;
-  }>;
-};
-
 function cleanKeyword(value: string): string {
   return value
     .toLowerCase()

@@ -1,3 +1,4 @@
+import Link from "next/link";
 export default function Footer() {
   return (
     <footer className="border-t border-[#E2E8F0] bg-white">
@@ -21,26 +22,26 @@ export default function Footer() {
             <h4 className="font-bold text-[#0F172A]">Platform</h4>
 
             <div className="mt-4 space-y-3 text-sm">
-              <a
+              <Link
                 href="/#tools"
                 className="block text-[#64748B] transition hover:text-[#F97316]"
               >
                 SEO Tools
-              </a>
+              </Link>
 
-              <a
+              <Link
                 href="/#services"
                 className="block text-[#64748B] transition hover:text-[#F97316]"
               >
                 Services
-              </a>
+              </Link>
 
-              <a
+              <Link
                 href="/#pricing"
                 className="block text-[#64748B] transition hover:text-[#F97316]"
               >
                 Pricing
-              </a>
+              </Link>
             </div>
           </div>
 
@@ -49,33 +50,33 @@ export default function Footer() {
             <h4 className="font-bold text-[#0F172A]">Company</h4>
 
             <div className="mt-4 space-y-3 text-sm">
-              <a
+              <Link
                 href="/#about"
                 className="block text-[#64748B] transition hover:text-[#F97316]"
               >
                 About
-              </a>
+              </Link>
 
-              <a
+              <Link
                 href="/#contact"
                 className="block text-[#64748B] transition hover:text-[#F97316]"
               >
                 Contact
-              </a>
+              </Link>
 
-              <a
+              <Link
                 href="/privacy"
                 className="block text-[#64748B] transition hover:text-[#F97316]"
               >
                 Privacy
-              </a>
+              </Link>
 
-              <a
+              <Link
                 href="/terms"
                 className="block text-[#64748B] transition hover:text-[#F97316]"
               >
                 Terms
-              </a>
+              </Link>
             </div>
           </div>
         </div>

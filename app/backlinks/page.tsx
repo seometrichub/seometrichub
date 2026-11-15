@@ -119,7 +119,7 @@ export default function BacklinksPage() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<FollowFilter>("all");
 
-  const items = result?.backlinkDetails?.items ?? [];
+  const items = useMemo(() => result?.backlinkDetails?.items ?? [], [result]);
   const filteredItems = useMemo(() => {
     const needle = search.trim().toLowerCase();
     return items.filter((item) => {
