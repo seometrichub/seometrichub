@@ -22,7 +22,6 @@ type PayUResponse = {
   success?: boolean;
   error?: string;
   paymentUrl?: string;
-  fields?: Record<string, string>;
 };
 
 const plans: Plan[] = [
@@ -216,29 +215,33 @@ export default function Pricing() {
         return;
       }
 
-      if (!data.paymentUrl || !data.fields) {
-        setError("Invalid payment response. Please try again.");
+      if (!data.paymentUrl) {
+        setError("PayU did not return a valid payment link. Please try again.");
         return;
       }
 
-      const form = document.createElement("form");
+      let destination: URL;
+      try {
+        destination = new URL(data.paymentUrl);
+      } catch {
+        setError("Invalid PayU payment link.");
+        return;
+      }
 
-      form.method = "POST";
-      form.action = data.paymentUrl;
-      form.style.display = "none";
+      if (
+        destination.protocol !== "https:" ||
+        !(
+          destination.hostname === "pmny.in" ||
+          destination.hostname.endsWith(".pmny.in") ||
+          destination.hostname === "payu.in" ||
+          destination.hostname.endsWith(".payu.in")
+        )
+      ) {
+        setError("Unsafe payment link blocked.");
+        return;
+      }
 
-      Object.entries(data.fields).forEach(([name, value]) => {
-        const input = document.createElement("input");
-
-        input.type = "hidden";
-        input.name = name;
-        input.value = String(value);
-
-        form.appendChild(input);
-      });
-
-      document.body.appendChild(form);
-      form.submit();
+      window.location.assign(destination.toString());
     } catch (checkoutError) {
       console.error("PayU checkout error:", checkoutError);
 
