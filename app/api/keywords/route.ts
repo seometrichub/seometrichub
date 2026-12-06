@@ -23,60 +23,53 @@ function cleanKeyword(value: string): string {
 }
 
 function getIntent(keyword: string): string {
-  const value = keyword.toLowerCase();
+  const value = keyword.toLowerCase().trim();
 
-  if (
-    /\b(buy|order|hire|book|purchase|subscribe|for sale|near me)\b/.test(
-      value,
-    )
-  ) {
-    return "Transactional";
-  }
-
-  if (
-    /\b(login|sign in|signin|official|website|download|portal)\b/.test(
-      value,
-    )
-  ) {
+  if (/\b(login|sign in|signin|official website|website|portal|download)\b/.test(value)) {
     return "Navigational";
   }
 
-  if (
-    /\b(price|pricing|cost|cheap|best|service|agency|company|tool|software|course|consultant|expert|package|packages)\b/.test(
-      value,
-    )
-  ) {
+  if (/\b(buy|order|hire|book|purchase|subscribe|apply|register|contact|appointment)\b/.test(value)) {
+    return "Transactional";
+  }
+
+  if (/\b(price|pricing|cost|cheap|best|top|review|reviews|comparison|compare|service|services|agency|company|companies|tool|software|course|consultant|expert|package|packages|clinic|clinics|hospital|hospitals|near me)\b/.test(value)) {
     return "Commercial";
+  }
+
+  if (/\b(how|what|why|when|where|guide|tutorial|tips|meaning|definition|benefits|examples)\b/.test(value)) {
+    return "Informational";
   }
 
   return "Informational";
 }
 
 function isLongTailKeyword(keyword: string): boolean {
-  const wordCount = keyword.split(/\s+/).filter(Boolean).length;
+  const value = keyword.toLowerCase().trim();
+  const words = value.split(/\s+/).filter(Boolean);
 
-  const longTailPatterns = [
-    /\bnear me\b/i,
-    /\bfor sale\b/i,
-    /\bfor rent\b/i,
-    /\bfor beginners\b/i,
-    /\bfor business\b/i,
-    /\bfor freshers\b/i,
-    /\bhow\b/i,
-    /\bwhy\b/i,
-    /\bwhen\b/i,
-    /\bwhere\b/i,
-    /\btop \d+\b/i,
-    /\bbest\b/i,
-    /\bupcoming\b/i,
-    /\bnew\b/i,
+  const specificPatterns = [
+    /\bnear me\b/,
+    /\bfor sale\b/,
+    /\bfor rent\b/,
+    /\bfor beginners\b/,
+    /\bfor business\b/,
+    /\bfor freshers\b/,
+    /\bhow to\b/,
+    /\bwhere to\b/,
+    /\btop \d+\b/,
+    /\bopen now\b/,
+    /\bwith price\b/,
+    /\bwith reviews\b/,
+    /\bbest .+ for\b/,
   ];
 
-  if (longTailPatterns.some((pattern) => pattern.test(keyword))) {
-    return true;
+  if (specificPatterns.some((pattern) => pattern.test(value))) {
+    return words.length >= 4;
   }
 
-  return wordCount >= 3;
+  // Long phrases without a clear qualifier need at least 6 words.
+  return words.length >= 6;
 }
 function isUsefulKeyword(keyword: string): boolean {
   if (!keyword) return false;
@@ -172,6 +165,9 @@ function buildKeywordResults(
     ]);
 
     const relevant = unique.filter((keyword) => {
+      if (keyword !== seed && /\bseed$/i.test(keyword)) {
+        return false;
+      }
       if (keyword === seed) {
         return true;
       }
@@ -179,26 +175,16 @@ function buildKeywordResults(
       const keywordWords = keyword.split(/\s+/);
 
       // Every seed word must appear in the suggestion.
-      const normalizedKeyword = keyword
-  .replace(/\brealestate\b/g, "real estate")
-  .replace(/\breal estate\b/g, "realestate");
+      const containsSeed = keywordWords.some((_, index) =>
+        seedWords.every(
+          (seedWord, offset) =>
+            keywordWords[index + offset] === seedWord,
+        ),
+      );
 
-const normalizedKeywordWords = normalizedKeyword
-  .split(/\s+/)
-  .filter(Boolean);
-
-const containsSeed = seedWords.every((seedWord) =>
-  normalizedKeywordWords.some(
-    (keywordWord) =>
-      keywordWord === seedWord ||
-      keywordWord.includes(seedWord) ||
-      seedWord.includes(keywordWord),
-  ),
-);
-
-if (!containsSeed) {
-  return false;
-}
+      if (!containsSeed) {
+        return false;
+      }
 
       // Reject known irrelevant/proper-name suggestions.
       if (
@@ -322,20 +308,29 @@ async function fetchGoogleSuggestions(
     });
 
     if (!response.ok) {
+      console.error("Google suggestions HTTP error:", response.status, response.statusText);
       return [];
     }
 
-    const data = (await response.json()) as unknown;
+    const data = await response.json().catch((error) => {
+      console.error("Google suggestions JSON error:", error);
+      return null;
+    });
 
     if (!Array.isArray(data) || !Array.isArray(data[1])) {
+      console.error("Google suggestions invalid response format");
       return [];
     }
 
-    return data[1]
+    const suggestions = data[1]
       .filter((item): item is string => typeof item === "string")
       .map(cleanKeyword)
       .filter(isUsefulKeyword);
-  } catch {
+
+    console.log("Google suggestions received:", suggestions.length);
+    return suggestions;
+  } catch (error) {
+    console.error("Google suggestions network error:", error);
     return [];
   }
 }
@@ -380,6 +375,15 @@ async function fetchDataForSeoOverview(
 
     const data =
       (await response.json()) as DataForSeoOverviewResponse;
+
+    for (const task of data.tasks ?? []) {
+      if (task.status_code !== 20000) {
+        console.error("DataForSEO overview task error:", {
+          status_code: task.status_code,
+          status_message: task.status_message,
+        });
+      }
+    }
 
     const result = new Map<string, DataForSeoKeywordMetrics>();
 
@@ -456,6 +460,15 @@ async function fetchDataForSeoDifficulty(
     const data =
       (await response.json()) as DataForSeoDifficultyResponse;
 
+    for (const task of data.tasks ?? []) {
+      if (task.status_code !== 20000) {
+        console.error("DataForSEO difficulty task error:", {
+          status_code: task.status_code,
+          status_message: task.status_message,
+        });
+      }
+    }
+
     const result = new Map<string, number | null>();
 
     for (const task of data.tasks ?? []) {
@@ -481,126 +494,15 @@ async function fetchDataForSeoDifficulty(
     return new Map();
   }
 }
-function extractLocationFromKeyword(keyword: string): string | null {
-  const normalized = cleanKeyword(keyword);
-
-  const match = normalized.match(
-    /\b(?:in|near|at)\s+([a-z][a-z\s-]{1,40})$/i,
-  );
-
-  if (!match) {
-    return null;
-  }
-
-  return match[1]
-    .replace(/\s+/g, " ")
-    .trim();
-}
 async function collectSuggestions(
   seedKeyword: string,
   languageCode: string,
 ): Promise<string[]> {
-  const location = extractLocationFromKeyword(seedKeyword);
-const baseKeyword = cleanKeyword(seedKeyword);
   const seed = cleanKeyword(seedKeyword);
 
-  const queries = [
-    seed,
-    ...(location
-      ? [
-          `${baseKeyword} ${location}`,
-          `${baseKeyword} near ${location}`,
-          `${baseKeyword} in ${location}`,
-          `${location} ${baseKeyword}`,
-          `${baseKeyword} for sale in ${location}`,
-          `${baseKeyword} for rent in ${location}`,
-          `${baseKeyword} companies in ${location}`,
-          `${baseKeyword} agents in ${location}`,
-          `${baseKeyword} projects in ${location}`,
-        ]
-      : []),
-    `${seed} near me`,
-    `${seed} near`,
-    `${seed} best`,
-    `${seed} services`,
-    `${seed} agency`,
-    `${seed} company`,
-    `${seed} companies`,
-    `${seed} agents`,
-    `${seed} properties`,
-    `${seed} property`,
-    `${seed} projects`,
-    `${seed} builders`,
-    `${seed} developers`,
-    `${seed} for sale`,
-    `${seed} for rent`,
-    `${seed} price`,
-    `${seed} cost`,
-    `${seed} guide`,
-    `${seed} tips`,
-    `${seed} jobs`,
-    `${seed} jobs for freshers`,
-
-    `${seed} a`,
-    `${seed} b`,
-    `${seed} c`,
-    `${seed} d`,
-    `${seed} e`,
-    `${seed} f`,
-    `${seed} g`,
-    `${seed} h`,
-    `${seed} i`,
-    `${seed} j`,
-    `${seed} k`,
-    `${seed} l`,
-    `${seed} m`,
-    `${seed} n`,
-    `${seed} o`,
-    `${seed} p`,
-    `${seed} q`,
-    `${seed} r`,
-    `${seed} s`,
-    `${seed} t`,
-    `${seed} u`,
-    `${seed} v`,
-    `${seed} w`,
-    `${seed} x`,
-    `${seed} y`,
-    `${seed} z`,
-  ];
-
-  const results = await Promise.all(
-    queries.map((query) =>
-      fetchGoogleSuggestions(query, languageCode),
-    ),
-  );
-
-  const googleSuggestions = results.flat();
-
-  const fallbackSuggestions = [
-    `${seed} services`,
-    `${seed} company`,
-    `${seed} companies`,
-    `${seed} agency`,
-    `${seed} agents`,
-    `${seed} properties`,
-    `${seed} property`,
-    `${seed} projects`,
-    `${seed} builders`,
-    `${seed} developers`,
-    `${seed} for sale`,
-    `${seed} for rent`,
-    `${seed} price`,
-    `${seed} cost`,
-    `${seed} near me`,
-  ];
-
-  return [
-    ...googleSuggestions,
-    ...fallbackSuggestions,
-  ];
+  // Use only actual Google suggestions for the exact seed keyword.
+  return fetchGoogleSuggestions(seed, languageCode);
 }
-
 export async function POST(request: Request) {
   try {
     const supabase = await createClient();
@@ -752,27 +654,70 @@ export async function POST(request: Request) {
         competition: overview?.competition ?? item.competition,
         competitionLevel:
           overview?.competitionLevel ?? item.competitionLevel,
-        intent: overview?.intent ?? item.intent,
+        intent: (() => {
+          const providerIntent = overview?.intent?.trim().toLowerCase();
+          const validIntents: Record<string, string> = {
+            informational: "Informational",
+            navigational: "Navigational",
+            commercial: "Commercial",
+            transactional: "Transactional",
+          };
+
+          return providerIntent && validIntents[providerIntent]
+            ? validIntents[providerIntent]
+            : item.intent;
+        })(),
       };
     });
 
-    const metricsAvailable =
-      overviewMetrics.size > 0 ||
-      difficultyMetrics.size > 0;
+    const metricsAvailable = keywords.some(
+      (item) =>
+        (item.searchVolume !== null && item.searchVolume !== undefined) ||
+        (item.cpc !== null && item.cpc !== undefined) ||
+        (item.keywordDifficulty !== null && item.keywordDifficulty !== undefined),
+    );
+
+    const seedWords = cleanKeyword(keyword).split(/\s+/);
+
+    const brandSuggestionModifiers = new Set([
+      "best", "top", "cheap", "affordable", "famous", "leading",
+      "near", "me", "in", "at", "open", "now", "price", "cost",
+      "services", "service", "reviews", "review", "photos",
+      "guide", "tips", "children", "child", "kids", "care",
+      "doctor", "doctors", "dentist", "dentists", "hospital",
+      "hospitals", "clinic", "clinics", "the", "and"
+    ]);
+
+    const brandSuggestions = keywords.filter((item) => {
+      const words = item.keyword.split(/\s+/);
+      if (item.keyword === cleanKeyword(keyword)) return false;
+
+      const seedIndex = words.findIndex((_, index) =>
+        seedWords.every((word, offset) => words[index + offset] === word)
+      );
+
+      if (seedIndex <= 0) return false;
+
+      const prefixWords = words.slice(0, seedIndex);
+      return prefixWords.some((word) => !brandSuggestionModifiers.has(word));
+    }).slice(0, 50);
+
+    const brandSuggestionSet = new Set(
+      brandSuggestions.map((item) => item.keyword)
+    );
 
     const relatedKeywords = keywords
-      .filter(
-        (item) =>
-          item.keyword !== cleanKeyword(keyword),
+      .filter((item) =>
+        item.keyword !== cleanKeyword(keyword) &&
+        !brandSuggestionSet.has(item.keyword)
       )
       .slice(0, 50);
 
     const longTailKeywords = keywords
       .filter((item) => item.isLongTail)
       .slice(0, 50);
-
     return NextResponse.json({
-      provider: "free-keyword-discovery",
+      provider: metricsAvailable ? "dataforseo" : "google-suggestions",
       metricsAvailable,
 
       seedKeyword: keyword,
@@ -783,10 +728,13 @@ export async function POST(request: Request) {
 
       keywords,
       relatedKeywords,
+      brandSuggestions,
       longTailKeywords,
 
       note:
-        "Search volume, keyword difficulty and CPC are unavailable without a keyword metrics provider.",
+        metricsAvailable
+          ? "Metrics are provided by the keyword data provider where available. Missing values are shown as unavailable."
+          : "Search volume, keyword difficulty and CPC are unavailable because no keyword metrics were returned.",
     });
   } catch (error) {
     console.error("Keyword research error:", error);
@@ -804,19 +752,3 @@ export async function POST(request: Request) {
     );
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
