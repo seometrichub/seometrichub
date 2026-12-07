@@ -255,6 +255,9 @@ type DataForSeoOverviewResponse = {
           competition?: number | null;
           competition_level?: string | null;
         };
+        keyword_properties?: {
+          keyword_difficulty?: number | null;
+        };
         search_intent_info?: {
           main_intent?: string | null;
         };
@@ -279,6 +282,10 @@ function getDataForSeoCredentials() {
   const password = process.env.DATAFORSEO_PASSWORD;
 
   if (!login || !password) {
+    console.error("DataForSEO credentials missing:", {
+      loginConfigured: Boolean(login),
+      passwordConfigured: Boolean(password),
+    });
     return null;
   }
 
@@ -366,10 +373,12 @@ async function fetchDataForSeoOverview(
     );
 
     if (!response.ok) {
-      console.error(
-        "DataForSEO overview request failed:",
-        response.status,
-      );
+      const errorBody = await response.text();
+      console.error("DataForSEO overview HTTP error:", {
+        status: response.status,
+        statusText: response.statusText,
+        body: errorBody.slice(0, 1000),
+      });
       return new Map();
     }
 
@@ -399,7 +408,8 @@ async function fetchDataForSeoOverview(
           result.set(keyword, {
             searchVolume:
               item.keyword_info?.search_volume ?? null,
-            keywordDifficulty: null,
+            keywordDifficulty:
+              item.keyword_properties?.keyword_difficulty ?? null,
             cpc: item.keyword_info?.cpc ?? null,
             competition:
               item.keyword_info?.competition ?? null,
@@ -450,10 +460,12 @@ async function fetchDataForSeoDifficulty(
     );
 
     if (!response.ok) {
-      console.error(
-        "DataForSEO difficulty request failed:",
-        response.status,
-      );
+      const errorBody = await response.text();
+      console.error("DataForSEO difficulty HTTP error:", {
+        status: response.status,
+        statusText: response.statusText,
+        body: errorBody.slice(0, 1000),
+      });
       return new Map();
     }
 
