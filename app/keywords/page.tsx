@@ -20,6 +20,7 @@ type KeywordItem = {
 type KeywordResponse = {
   provider: string;
   metricsAvailable: boolean;
+  metricsDiagnostic?: string;
   seedKeyword: string;
   location: string;
   languageCode: string;
@@ -430,10 +431,13 @@ export default function KeywordsPage() {
                   </p>
 
                   <p className="mt-1 text-sm leading-6 text-orange-800">
-                    Keyword ideas and search intent are available now.
-                    Search volume, keyword difficulty and CPC will appear
-                    when a keyword metrics provider is connected.
+                    Keyword ideas and search intent are available, but the metrics provider did not return usable metrics.
                   </p>
+                  {results.metricsDiagnostic && (
+                    <p className="mt-2 rounded-lg bg-white/70 px-3 py-2 text-xs font-semibold text-orange-950">
+                      Diagnostic: {results.metricsDiagnostic}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
