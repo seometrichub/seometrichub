@@ -558,7 +558,7 @@ export async function POST(request: Request) {
     const metricKeywords = allMetricKeywords
       .filter((value) =>
         value.length <= 80 &&
-        value.split(/\\s+/).filter(Boolean).length <= 10
+        value.split(/\s+/).filter(Boolean).length <= 10
       )
       .slice(0, 100);
 
