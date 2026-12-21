@@ -552,9 +552,21 @@ export async function POST(request: Request) {
       suggestions,
     );
 
-    const metricKeywords = keywords
-      .map((item) => item.keyword)
+    const allMetricKeywords = keywords.map((item) => item.keyword);
+    // DataForSEO Keyword Overview accepts at most 10 words and 80 characters per phrase.
+    // Keep longer Google suggestions in the UI, but do not let them invalidate the whole metrics task.
+    const metricKeywords = allMetricKeywords
+      .filter((value) =>
+        value.length <= 80 &&
+        value.split(/\\s+/).filter(Boolean).length <= 10
+      )
       .slice(0, 100);
+
+    console.info("DataForSEO metric request prepared:", {
+      candidateCount: allMetricKeywords.length,
+      eligibleCount: metricKeywords.length,
+      skippedCount: allMetricKeywords.length - metricKeywords.length,
+    });
 
     const overviewMetrics = await fetchDataForSeoOverview(
       metricKeywords,
