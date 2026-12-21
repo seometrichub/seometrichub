@@ -165,7 +165,7 @@ function buildKeywordResults(
     ]);
 
     const relevant = unique.filter((keyword) => {
-      if (keyword !== seed && /\bseed$/i.test(keyword)) {
+      if (keyword !== seed && /seed$/i.test(keyword)) {
         return false;
       }
       if (keyword === seed) {
@@ -422,6 +422,14 @@ async function fetchDataForSeoOverview(
       }
     }
 
+    console.info("DataForSEO overview response:", {
+      taskStatuses: (data.tasks ?? []).map((task) => ({
+        statusCode: task.status_code ?? null,
+        statusMessage: task.status_message ?? null,
+      })),
+      itemCount: result.size,
+    });
+
     return result;
   } catch (error) {
     console.error("DataForSEO overview error:", error);
@@ -499,6 +507,14 @@ async function fetchDataForSeoDifficulty(
         }
       }
     }
+
+    console.info("DataForSEO difficulty response:", {
+      taskStatuses: (data.tasks ?? []).map((task) => ({
+        statusCode: task.status_code ?? null,
+        statusMessage: task.status_message ?? null,
+      })),
+      itemCount: result.size,
+    });
 
     return result;
   } catch (error) {
