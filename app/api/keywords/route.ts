@@ -569,7 +569,7 @@ export async function POST(request: Request) {
         value.length <= 80 &&
         value.split(/\s+/).filter(Boolean).length <= 10
       )
-      .slice(0, 1); // One-keyword diagnostic test only; avoids sending the full suggestion list.
+      ; // Send all valid keyword candidates in one DataForSEO request (up to the provider limit).
 
     console.info("DataForSEO metric request prepared:", {
       candidateCount: allMetricKeywords.length,
