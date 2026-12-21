@@ -374,6 +374,15 @@ async function fetchDataForSeoOverview(
     const data =
       (await response.json()) as DataForSeoOverviewResponse;
 
+    // Log top-level provider status as well as task status. Authentication and
+    // account-level errors can be returned before DataForSEO creates any task.
+    console.info("DataForSEO overview API status:", {
+      statusCode: (data as DataForSeoOverviewResponse & { status_code?: number }).status_code ?? null,
+      statusMessage: (data as DataForSeoOverviewResponse & { status_message?: string }).status_message ?? null,
+      tasksError: (data as DataForSeoOverviewResponse & { tasks_error?: number }).tasks_error ?? null,
+      taskCount: data.tasks?.length ?? 0,
+    });
+
     for (const task of data.tasks ?? []) {
       if (task.status_code !== 20000) {
         console.error("DataForSEO overview task error:", {
