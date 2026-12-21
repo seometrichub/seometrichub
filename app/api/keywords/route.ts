@@ -334,10 +334,16 @@ async function fetchDataForSeoOverview(
   keywords: string[],
   locationName: string,
   languageCode: string,
+  diagnostic: { value: string },
 ): Promise<Map<string, DataForSeoKeywordMetrics>> {
   const credentials = getDataForSeoCredentials();
 
-  if (!credentials || keywords.length === 0) {
+  if (!credentials) {
+    diagnostic.value = "DataForSEO credentials are missing in this deployment.";
+    return new Map();
+  }
+  if (keywords.length === 0) {
+    diagnostic.value = "No eligible keywords were sent to DataForSEO.";
     return new Map();
   }
 
@@ -368,6 +374,7 @@ async function fetchDataForSeoOverview(
         statusText: response.statusText,
         body: errorBody.slice(0, 1000),
       });
+      diagnostic.value = `DataForSEO HTTP error ${response.status}: ${response.statusText}`;
       return new Map();
     }
 
@@ -428,9 +435,21 @@ async function fetchDataForSeoOverview(
       itemCount: result.size,
     });
 
+    const failedTask = (data.tasks ?? []).find((task) => task.status_code !== 20000);
+    if (failedTask) {
+      diagnostic.value = `DataForSEO task ${failedTask.status_code ?? "unknown"}: ${failedTask.status_message ?? "No status message"}`;
+    } else if (result.size === 0) {
+      diagnostic.value = "DataForSEO accepted the request but returned zero keyword records for this location/language.";
+    } else {
+      diagnostic.value = `DataForSEO returned metrics for ${result.size} keywords.`;
+    }
+
     return result;
   } catch (error) {
     console.error("DataForSEO overview error:", error);
+    diagnostic.value = error instanceof Error
+      ? `DataForSEO request failed: ${error.message.slice(0, 180)}`
+      : "DataForSEO request failed with an unknown error.";
     return new Map();
   }
 }
@@ -577,10 +596,12 @@ export async function POST(request: Request) {
       skippedCount: allMetricKeywords.length - metricKeywords.length,
     });
 
+    const metricsDiagnostic = { value: "DataForSEO request was not attempted." };
     const overviewMetrics = await fetchDataForSeoOverview(
       metricKeywords,
       location,
       languageCode,
+      metricsDiagnostic,
     );
 
     keywords = keywords.map((item) => {
@@ -660,6 +681,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       provider: metricsAvailable ? "dataforseo" : "google-suggestions",
       metricsAvailable,
+      metricsDiagnostic: metricsDiagnostic.value,
 
       seedKeyword: keyword,
       location,
