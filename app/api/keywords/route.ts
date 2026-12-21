@@ -265,18 +265,7 @@ type DataForSeoOverviewResponse = {
     }>;
   }>;
 };
-type DataForSeoDifficultyResponse = {
-  tasks?: Array<{
-    status_code?: number;
-    status_message?: string;
-    result?: Array<{
-      items?: Array<{
-        keyword?: string;
-        keyword_difficulty?: number | null;
-      }>;
-    }>;
-  }>;
-};
+
 function getDataForSeoCredentials() {
   const login = process.env.DATAFORSEO_LOGIN;
   const password = process.env.DATAFORSEO_PASSWORD;
@@ -436,92 +425,6 @@ async function fetchDataForSeoOverview(
     return new Map();
   }
 }
-async function fetchDataForSeoDifficulty(
-  keywords: string[],
-  locationName: string,
-  languageCode: string,
-): Promise<Map<string, number | null>> {
-  const credentials = getDataForSeoCredentials();
-
-  if (!credentials || keywords.length === 0) {
-    return new Map();
-  }
-
-  try {
-    const response = await fetch(
-      "https://api.dataforseo.com/v3/dataforseo_labs/google/bulk_keyword_difficulty/live",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Basic ${credentials.auth}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify([
-          {
-            keywords,
-            location_name: locationName,
-            language_code: languageCode,
-          },
-        ]),
-        cache: "no-store",
-      },
-    );
-
-    if (!response.ok) {
-      const errorBody = await response.text();
-      console.error("DataForSEO difficulty HTTP error:", {
-        status: response.status,
-        statusText: response.statusText,
-        body: errorBody.slice(0, 1000),
-      });
-      return new Map();
-    }
-
-    const data =
-      (await response.json()) as DataForSeoDifficultyResponse;
-
-    for (const task of data.tasks ?? []) {
-      if (task.status_code !== 20000) {
-        console.error("DataForSEO difficulty task error:", {
-          status_code: task.status_code,
-          status_message: task.status_message,
-        });
-      }
-    }
-
-    const result = new Map<string, number | null>();
-
-    for (const task of data.tasks ?? []) {
-      for (const resultBlock of task.result ?? []) {
-        for (const item of resultBlock.items ?? []) {
-          const keyword = cleanKeyword(item.keyword ?? "");
-
-          if (!keyword) {
-            continue;
-          }
-
-          result.set(
-            keyword,
-            item.keyword_difficulty ?? null,
-          );
-        }
-      }
-    }
-
-    console.info("DataForSEO difficulty response:", {
-      taskStatuses: (data.tasks ?? []).map((task) => ({
-        statusCode: task.status_code ?? null,
-        statusMessage: task.status_message ?? null,
-      })),
-      itemCount: result.size,
-    });
-
-    return result;
-  } catch (error) {
-    console.error("DataForSEO difficulty error:", error);
-    return new Map();
-  }
-}
 async function collectSuggestions(
   seedKeyword: string,
   languageCode: string,
@@ -653,31 +556,20 @@ export async function POST(request: Request) {
       .map((item) => item.keyword)
       .slice(0, 100);
 
-    const [overviewMetrics, difficultyMetrics] =
-      await Promise.all([
-        fetchDataForSeoOverview(
-          metricKeywords,
-          location,
-          languageCode,
-        ),
-        fetchDataForSeoDifficulty(
-          metricKeywords,
-          location,
-          languageCode,
-        ),
-      ]);
+    const overviewMetrics = await fetchDataForSeoOverview(
+      metricKeywords,
+      location,
+      languageCode,
+    );
 
     keywords = keywords.map((item) => {
       const overview = overviewMetrics.get(item.keyword);
-      const difficulty = difficultyMetrics.get(item.keyword);
 
       return {
         ...item,
         searchVolume: overview?.searchVolume ?? item.searchVolume,
         keywordDifficulty:
-          difficulty ??
-          overview?.keywordDifficulty ??
-          item.keywordDifficulty,
+          overview?.keywordDifficulty ?? item.keywordDifficulty,
         cpc: overview?.cpc ?? item.cpc,
         competition: overview?.competition ?? item.competition,
         competitionLevel:
